@@ -535,6 +535,8 @@ enum L {
         static var codexOAuthTimeout: String { localized("weblogin.codex_oauth_timeout") }
         static var codexOAuthPortBusy: String { localized("weblogin.codex_oauth_port_busy") }
         static var codexOAuthReopenBrowser: String { localized("weblogin.codex_oauth_reopen_browser") }
+        static var codexOAuthCopyLink: String { localized("weblogin.codex_oauth_copy_link") }
+        static var codexOAuthLinkCopied: String { localized("weblogin.codex_oauth_link_copied") }
         static var codexOAuthRetry: String { localized("weblogin.codex_oauth_retry") }
         // 回调粘贴提示沿用 Claude 回环回调的通用本地化文案
         static var codexOAuthManualHint: String { claudeOAuthManualHint }

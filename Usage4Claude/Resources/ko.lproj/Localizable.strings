@@ -465,6 +465,8 @@
 "weblogin.codex_oauth_timeout" = "로그인 시간이 초과되었습니다. 다시 시도하세요.";
 "weblogin.codex_oauth_port_busy" = "로컬 포트 1455/1457이 사용 중이어서 로그인 콜백을 받을 수 없습니다. 해당 앱을 종료한 후 다시 시도하세요.";
 "weblogin.codex_oauth_reopen_browser" = "브라우저 다시 열기";
+"weblogin.codex_oauth_copy_link" = "로그인 링크 복사";
+"weblogin.codex_oauth_link_copied" = "링크 복사됨";
 "weblogin.codex_oauth_retry" = "다시 시도";
 "weblogin.claude_oauth_port_busy" = "로컬 로그인 콜백 서버를 시작할 수 없습니다. 잠시 후 다시 시도하세요.";
 "weblogin.claude_oauth_manual_hint" = "자동으로 돌아오지 않나요?";

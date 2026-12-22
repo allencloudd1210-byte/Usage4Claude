@@ -464,6 +464,8 @@
 "weblogin.codex_oauth_timeout" = "Anmeldung fehlgeschlagen. Bitte erneut versuchen.";
 "weblogin.codex_oauth_port_busy" = "Lokale Ports 1455/1457 sind belegt, daher kann der Anmelde-Callback nicht empfangen werden. Die Anwendung, welche diese Ports verwendet, schließen und erneut versuchen.";
 "weblogin.codex_oauth_reopen_browser" = "Browser erneut öffnen";
+"weblogin.codex_oauth_copy_link" = "Anmeldelink kopieren";
+"weblogin.codex_oauth_link_copied" = "Link kopiert";
 "weblogin.codex_oauth_retry" = "Erneut versuchen";
 "weblogin.claude_oauth_port_busy" = "Der lokale Anmelde-Callback-Server konnte nicht gestartet werden. Bitte erneut versuchen.";
 "weblogin.claude_oauth_manual_hint" = "Nicht automatisch zurückgekehrt?";

@@ -94,6 +94,15 @@ final class CodexOAuthCoordinator: ObservableObject {
         NSWorkspace.shared.open(url)
     }
 
+    /// 复制完整的授权链接，供用户粘贴到其他浏览器或个人资料中登录另一个账号。
+    /// 浏览器地址栏里的网址不能代替它：授权页会立即跳转到只在该浏览器内有效的中间页
+    @discardableResult
+    func copyLoginLink() -> Bool {
+        guard let url = authorizeURL, !finished else { return false }
+        NSPasteboard.general.clearContents()
+        return NSPasteboard.general.setString(url.absoluteString, forType: .string)
+    }
+
     /// 当浏览器显示 localhost 回调但未把请求送到回环监听器时，允许手动粘贴回调。
     /// 仍使用同一套 code/state 校验流程。
     @discardableResult

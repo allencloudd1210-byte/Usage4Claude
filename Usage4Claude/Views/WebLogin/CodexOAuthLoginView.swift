@@ -22,6 +22,7 @@ struct CodexOAuthLoginView: View {
     @State private var showManualInput = false
     @State private var manualPastedLink = ""
     @State private var manualError: String?
+    @State private var didCopyLink = false
 
     init(onAccountCreated: ((Account) -> Void)? = nil) {
         self.onAccountCreated = onAccountCreated
@@ -45,6 +46,8 @@ struct CodexOAuthLoginView: View {
         }
         // 不在视图生命周期回调中取消：外部浏览器完成认证时可能晚于本窗口。
         .onChange(of: coordinator.loginState) { state in
+            // 重试会生成新链接，之前复制的已失效
+            didCopyLink = false
             if case .success = state {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                     WebLoginWindowManager.shared.closeCodexLoginWindow()
@@ -71,8 +74,13 @@ struct CodexOAuthLoginView: View {
                     .font(.callout)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
-                Button(L.WebLogin.codexOAuthReopenBrowser) { coordinator.reopenBrowser() }
-                    .buttonStyle(.link)
+                HStack(spacing: 16) {
+                    Button(L.WebLogin.codexOAuthReopenBrowser) { coordinator.reopenBrowser() }
+                    Button(didCopyLink ? L.WebLogin.codexOAuthLinkCopied : L.WebLogin.codexOAuthCopyLink) {
+                        didCopyLink = coordinator.copyLoginLink()
+                    }
+                }
+                .buttonStyle(.link)
 
                 manualFallback
             }

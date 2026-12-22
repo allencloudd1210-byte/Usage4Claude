@@ -465,6 +465,8 @@
 "weblogin.codex_oauth_timeout" = "Délai de connexion dépassé. Veuillez réessayer.";
 "weblogin.codex_oauth_port_busy" = "Le port local 1455/1457 est occupé ; le rappel de connexion ne peut pas être reçu. Fermez l'application concernée et réessayez.";
 "weblogin.codex_oauth_reopen_browser" = "Rouvrir le navigateur";
+"weblogin.codex_oauth_copy_link" = "Copier le lien de connexion";
+"weblogin.codex_oauth_link_copied" = "Lien copié";
 "weblogin.codex_oauth_retry" = "Réessayer";
 "weblogin.claude_oauth_port_busy" = "Impossible de démarrer le serveur de rappel de connexion local. Veuillez réessayer dans un instant.";
 "weblogin.claude_oauth_manual_hint" = "Pas de retour automatique ?";
