@@ -14,8 +14,9 @@ permissions:
 jobs:
   build:
     name: Build App
-    runs-on: macos-26
-    timeout-minutes: 20
+    # Intel runner: the arm64 pool can be out of capacity. The app is still universal
+    runs-on: macos-26-intel
+    timeout-minutes: 30
 
     steps:
       - name: Checkout code
@@ -41,6 +42,7 @@ jobs:
             -configuration Release \
             -destination "generic/platform=macOS" \
             -derivedDataPath build/DerivedData \
+            ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM="" \
@@ -59,3 +61,7 @@ jobs:
           name: Usage4Claude-test
           path: Usage4Claude-test.zip
           retention-days: 30
+
+      - name: Run unit tests
+        if: always()
+        run: swift test
