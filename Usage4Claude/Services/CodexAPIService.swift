@@ -28,6 +28,10 @@ class CodexAPIService {
     private let baseURL = "https://chatgpt.com"
     private let settings = UserSettings.shared
     private let session: URLSession
+    /// 是否用 `HTTPCookieStorage.shared` 收发 cookie。
+    /// 同时查询多个账号的实例必须关闭：共享存储里只有一份 session-token cookie，
+    /// 会把 A 账号轮换出的 token 当成 B 账号的写回去。
+    private let usesSharedCookies: Bool
 
     /// 当前进行中的任务（最多两个：session + usage）
     /// - Note: append 发生在主线程（session 请求发起）和 URLSession 回调线程（usage 请求发起，
@@ -82,15 +86,9 @@ class CodexAPIService {
     /// 线程安全地记录进行中的任务，供 cancelAllRequests 统一取消
     private func trackTask(_ task: URLSessionDataTask) {
         tasksLock.lock()
+        activeTasks.removeAll { $0.state == .completed }
         activeTasks.append(task)
         tasksLock.unlock()
-    }
-
-    /// 凭据被拒绝时清除缓存，确保下次立即重新拉取
-    /// - Note: 异步生效。401 路径的清缓存在 fetchWhamUsage 内部完成（保证先于错误传播），
-    ///   账户切换场景则依赖缓存按凭据键控——旧账户的缓存不会误配新账户的凭据。
-    func clearAccessTokenCache() {
-        Task { await tokenCache.clear() }
     }
 
     /// 由独立计时器调用，不触发用量拉取。
@@ -109,14 +107,21 @@ class CodexAPIService {
 
     // MARK: - Initialization
 
-    init() {
+    init(usesSharedCookies: Bool = true) {
+        self.usesSharedCookies = usesSharedCookies
         // 响应不写进 Cache.db（见 NetworkCachePolicy.swift）。/api/auth/session 未登录时实测
         // 不带任何缓存头，登录态响应里有 accessToken，不能指望服务端给 no-store
         let configuration = URLSessionConfiguration.uncached
         configuration.timeoutIntervalForRequest = 30
         configuration.timeoutIntervalForResource = 60
-        configuration.httpCookieAcceptPolicy = .always
-        configuration.httpShouldSetCookies = true
+        if usesSharedCookies {
+            configuration.httpCookieAcceptPolicy = .always
+            configuration.httpShouldSetCookies = true
+        } else {
+            // 请求只带手动设置的 Cookie 头；轮换出的新 cookie 直接从响应头里取
+            configuration.httpCookieStorage = nil
+            configuration.httpShouldSetCookies = false
+        }
         self.session = URLSession(configuration: configuration)
     }
 
@@ -140,7 +145,18 @@ class CodexAPIService {
             return
         }
 
-        let sessionToken = settings.codexSessionToken
+        fetchUsage(credential: settings.codexSessionToken, completion: completion)
+    }
+
+    /// 查询指定凭据对应账号的用量，不取消其他进行中的请求，可对多个账号并发调用
+    func fetchUsage(credential sessionToken: String, completion: @escaping (Result<CodexUsageData, Error>) -> Void) {
+        #if DEBUG
+        if settings.debugModeEnabled {
+            let mockData = createMockData()
+            DispatchQueue.main.async { completion(.success(mockData)) }
+            return
+        }
+        #endif
 
         // fetchAccessToken 的 completion 已保证主线程回调
         fetchAccessToken(sessionToken: sessionToken) { [weak self] result in
@@ -226,6 +242,7 @@ class CodexAPIService {
         request.assumesHTTP3Capable = false
         CodexAPIHeaderBuilder.applySessionHeaders(to: &request, sessionToken: sessionToken)
 
+        let usesSharedCookies = self.usesSharedCookies
         return try await withCheckedThrowingContinuation { continuation in
             let task = session.dataTask(with: request) { data, response, error in
                 let result: Result<OAuthTokenCache.Tokens, Error> = {
@@ -267,7 +284,15 @@ class CodexAPIService {
                     // 同样会下发一个全新的匿名 token，先写就会覆盖掉用户的真 token。
                     // （用已捕获的 sessionToken 参数比较，避免在后台线程读取 @Published 属性）
                     let chatgptURL = URL(string: "https://chatgpt.com")!
-                    let storedCookies = HTTPCookieStorage.shared.cookies(for: chatgptURL) ?? []
+                    let storedCookies: [HTTPCookie]
+                    if usesSharedCookies {
+                        storedCookies = HTTPCookieStorage.shared.cookies(for: chatgptURL) ?? []
+                    } else {
+                        let headers = (response as? HTTPURLResponse)?.allHeaderFields as? [String: String] ?? [:]
+                        // 服务端用「空值 + 已过期」来删除 cookie，这类条目要排除
+                        storedCookies = HTTPCookie.cookies(withResponseHeaderFields: headers, for: chatgptURL)
+                            .filter { !$0.value.isEmpty && ($0.expiresDate.map { $0 > Date() } ?? true) }
+                    }
                     let pendingRotation = CodexSessionTokenRotation.pending(
                         candidate: CodexWebLoginCoordinator.extractSessionToken(from: storedCookies),
                         replacing: sessionToken
@@ -424,7 +449,7 @@ class CodexAPIService {
                             // 而 CodexAccessTokenStore 默认隔离在主线程
                             await CodexAccessTokenStore.shared.delete(credential: effectiveCredential)
                         }
-                        await self?.tokenCache.clear()
+                        await self?.tokenCache.invalidate(accessToken: accessToken)
                         completion(.failure(UsageError.unauthorized))
                     }
                     return

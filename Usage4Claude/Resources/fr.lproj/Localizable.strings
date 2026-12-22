@@ -44,6 +44,7 @@
 "usage.run_diagnostic" = "Lancer le diagnostic";
 "usage.codex_title" = "Usage Codex";
 "usage.codex_relogin" = "Se reconnecter";
+"usage.codex_other_accounts" = "Autres comptes Codex";
 
 // MARK: - Settings - Tabs
 "settings.tab.display" = "Affichage";
@@ -439,6 +440,7 @@
 "account.codex_accounts" = "Comptes Codex";
 "account.add_codex_account" = "Ajouter un compte Codex";
 "account.codex_current_account" = "Compte Codex actuel";
+"account.show_all_codex_accounts" = "Afficher l’utilisation de tous les comptes Codex dans la fenêtre de détail";
 
 // MARK: - Graph Type
 "graph_type.circular" = "Anneau";

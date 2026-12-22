@@ -54,6 +54,7 @@ enum L {
         static var codexAccounts: String { localized("account.codex_accounts") }
         static var addCodexAccount: String { localized("account.add_codex_account") }
         static var codexCurrentAccount: String { localized("account.codex_current_account") }
+        static var showAllCodexAccounts: String { localized("account.show_all_codex_accounts") }
     }
     
     // MARK: - Usage Detail View
@@ -80,6 +81,7 @@ enum L {
         static var runDiagnostic: String { localized("usage.run_diagnostic") }
         static var codexTitle: String { localized("usage.codex_title") }
         static var codexRelogin: String { localized("usage.codex_relogin") }
+        static var codexOtherAccounts: String { localized("usage.codex_other_accounts") }
     }
     
     // MARK: - Settings Tabs

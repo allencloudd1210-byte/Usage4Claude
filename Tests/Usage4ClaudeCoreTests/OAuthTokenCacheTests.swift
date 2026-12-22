@@ -308,4 +308,27 @@ final class OAuthTokenCacheTests: XCTestCase {
         let refreshCount = await counter.count
         XCTAssertEqual(refreshCount, 2, "token within the refresh margin should be treated as needing renewal")
     }
+
+    func testAccountsKeepSeparateCachedTokens() async throws {
+        let cache = OAuthTokenCache()
+        await cache.store(makeTokens(access: "access-a", refresh: "rt.a"))
+        await cache.store(makeTokens(access: "access-b", refresh: "rt.b"))
+
+        let a = await cache.validCachedToken(refreshToken: "rt.a")
+        let b = await cache.validCachedToken(refreshToken: "rt.b")
+        XCTAssertEqual(a, "access-a")
+        XCTAssertEqual(b, "access-b")
+    }
+
+    func testInvalidateOnlyDropsTheRejectedToken() async throws {
+        let cache = OAuthTokenCache()
+        await cache.store(makeTokens(access: "access-a", refresh: "rt.a"))
+        await cache.store(makeTokens(access: "access-b", refresh: "rt.b"))
+        await cache.invalidate(accessToken: "access-a")
+
+        let a = await cache.validCachedToken(refreshToken: "rt.a")
+        let b = await cache.validCachedToken(refreshToken: "rt.b")
+        XCTAssertNil(a)
+        XCTAssertEqual(b, "access-b")
+    }
 }

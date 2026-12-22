@@ -44,6 +44,7 @@
 "usage.run_diagnostic" = "진단 실행";
 "usage.codex_title" = "Codex 사용 현황";
 "usage.codex_relogin" = "다시 로그인";
+"usage.codex_other_accounts" = "다른 Codex 계정";
 
 // MARK: - Settings - Tabs
 "settings.tab.display" = "표시";
@@ -439,6 +440,7 @@
 "account.codex_accounts" = "Codex 계정";
 "account.add_codex_account" = "Codex 계정 추가";
 "account.codex_current_account" = "현재 Codex 계정";
+"account.show_all_codex_accounts" = "상세 창에 모든 Codex 계정의 사용량 표시";
 
 // MARK: - Graph Type
 "graph_type.circular" = "링";

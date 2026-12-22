@@ -144,6 +144,18 @@ struct AuthSettingsView: View {
                         ForEach(settings.codexAccounts) { account in
                             accountRow(account: account, provider: .codex)
                         }
+                        if settings.codexAccounts.count > 1 {
+                            HStack {
+                                Toggle("", isOn: $settings.showAllCodexAccounts)
+                                    .toggleStyle(.switch)
+                                    .controlSize(.mini)
+                                    .focusable(false)
+                                    .labelsHidden()
+                                Text(L.Account.showAllCodexAccounts)
+                                    .font(.subheadline)
+                                Spacer()
+                            }
+                        }
                     }
                 }
 

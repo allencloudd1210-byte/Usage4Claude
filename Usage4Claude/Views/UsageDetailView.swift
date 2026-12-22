@@ -26,6 +26,8 @@ struct UsageDetailView: View {
     /// Codex 官方重置预告（Beta，第三方数据源 codex-reset.com）；nil 表示无预告或功能已关闭
     @Binding var codexResetAnnouncement: CodexResetAnnouncement?
     @ObservedObject var refreshState: RefreshState
+    /// 当前账号以外的 Codex 账号用量
+    @ObservedObject var codexAccountsMonitor = CodexAccountsMonitor()
     /// 菜单操作回调
     var onMenuAction: ((MenuAction) -> Void)? = nil
     @StateObject private var localization = LocalizationManager.shared
@@ -1005,6 +1007,18 @@ struct UsageDetailView: View {
                 }
             }
             .frame(width: contentWidth, height: contentHeight)
+
+            if isMultiProviderActive || isCodexOnlyActive {
+                let otherAccounts = CodexAccountsMonitor.otherAccounts
+                if !otherAccounts.isEmpty {
+                    CodexOtherAccountsView(
+                        accounts: otherAccounts,
+                        statuses: codexAccountsMonitor.statuses,
+                        showRemainingMode: showRemainingMode,
+                        width: contentWidth
+                    )
+                }
+            }
 
             if showsRingPaceHint {
                 ringPaceHintBar

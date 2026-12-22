@@ -44,6 +44,7 @@
 "usage.run_diagnostic" = "运行诊断";
 "usage.codex_title" = "Codex 使用情况";
 "usage.codex_relogin" = "重新登录";
+"usage.codex_other_accounts" = "其他 Codex 账户";
 
 // MARK: - Settings - Tabs
 "settings.tab.display" = "显示";
@@ -439,6 +440,7 @@
 "account.codex_accounts" = "Codex 账户";
 "account.add_codex_account" = "添加 Codex 账户";
 "account.codex_current_account" = "当前 Codex 账户";
+"account.show_all_codex_accounts" = "在详情窗口同时显示所有 Codex 账户的用量";
 
 // MARK: - Graph Type
 "graph_type.circular" = "圆环";

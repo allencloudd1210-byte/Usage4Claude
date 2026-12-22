@@ -44,6 +44,7 @@
 "usage.run_diagnostic" = "診断を実行";
 "usage.codex_title" = "Codex使用状況";
 "usage.codex_relogin" = "再ログイン";
+"usage.codex_other_accounts" = "その他の Codex アカウント";
 
 // MARK: - Settings - Tabs
 "settings.tab.display" = "表示";
@@ -439,6 +440,7 @@
 "account.codex_accounts" = "Codex アカウント";
 "account.add_codex_account" = "Codex アカウントを追加";
 "account.codex_current_account" = "現在の Codex アカウント";
+"account.show_all_codex_accounts" = "詳細ウィンドウにすべての Codex アカウントの使用量を表示";
 
 // MARK: - Graph Type
 "graph_type.circular" = "リング";

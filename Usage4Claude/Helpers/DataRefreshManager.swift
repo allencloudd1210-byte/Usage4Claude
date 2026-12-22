@@ -22,6 +22,8 @@ class DataRefreshManager: ObservableObject {
     private let codexApiService = CodexAPIService()
     /// Codex 重置预告服务实例（Beta，第三方数据源）——独立于用量刷新链路
     private let codexAnnouncementService = CodexResetAnnouncementService()
+    /// 当前账号以外的 Codex 账号用量，供主界面列表展示
+    let codexAccountsMonitor = CodexAccountsMonitor()
     /// 定时器管理器
     private let timerManager = TimerManager()
     /// 用户设置实例
@@ -144,8 +146,11 @@ class DataRefreshManager: ObservableObject {
         if !claudeEnabled {
             clearClaudeUsageState()
         }
-        if !codexEnabled {
+        if codexEnabled {
+            codexAccountsMonitor.refresh(trigger: bypassBackoff ? .userInitiated : .automatic)
+        } else {
             clearCodexUsageState()
+            codexAccountsMonitor.reset()
         }
 
         guard claudeEnabled || codexEnabled else {
@@ -563,6 +568,7 @@ class DataRefreshManager: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             self?.refreshState.canRefresh = true
         }
+        codexAccountsMonitor.refresh(trigger: .userInitiated)
         fetchCodexOnly()
     }
 
@@ -630,8 +636,7 @@ class DataRefreshManager: ObservableObject {
                     self.updateSmartMonitoringMode(codex: data)
                 case .failure(let error):
                     if retryOnUnauthorized, case UsageError.unauthorized = error {
-                        // 401 说明缓存的 accessToken 已失效，立即清除避免下次继续用坏 token
-                        self.codexApiService.clearAccessTokenCache()
+                        // 被拒的 accessToken 已由服务层清除，重试不会再用到它
                         self.attemptTokenRefreshAndRetry()
                     } else {
                         AppLog.error(.refresh, "Codex refresh failed: \(error.localizedDescription)")
@@ -763,7 +768,7 @@ class DataRefreshManager: ObservableObject {
                 case .success(let data):
                     self.processCodexSuccess(data)
                     self.updateSmartMonitoringMode(codex: data)
-                case .failure(let error) where self.backoffFailure(for: error) != nil:
+                case .failure(let error) where Self.backoffFailure(for: error) != nil:
                     // 新 token 仍被限流或网络失败，说明问题不在凭据：进入退避，而不是升级到 WebView 刷新再多打请求
                     AppLog.warning(.auth, "Codex usage failed with a freshly issued accessToken for a non-auth reason (\(error.localizedDescription)); backing off instead of escalating to tier 2")
                     self.presentCodexFailure(error)
@@ -818,7 +823,10 @@ class DataRefreshManager: ObservableObject {
             // the access token just seeded by Browser Login.
             clearCodexUsageState()
             if shouldFetchCodexUsage {
+                codexAccountsMonitor.refresh(trigger: .accountChanged)
                 fetchCodexOnly()
+            } else {
+                codexAccountsMonitor.reset()
             }
 
         case .none:
@@ -889,7 +897,7 @@ class DataRefreshManager: ObservableObject {
     /// 把错误归类为可退避的失败；返回 nil 表示不进入退避。
     /// 只有限流、5xx、网络错误、Cloudflare 拦截这类「立即重试只会加重」的错误退避；认证错误需要用户处理
     /// （Codex 另有三级刷新链），解析错误重试也不会变好，被新一轮请求取消（requestCancelled）也不是真实失败
-    private func backoffFailure(for error: Error) -> UsageFetchBackoffPolicy.Failure? {
+    static func backoffFailure(for error: Error) -> UsageFetchBackoffPolicy.Failure? {
         switch error {
         case UsageError.rateLimited(let retryAfter):
             return .rateLimited(retryAfter: retryAfter)
@@ -925,7 +933,7 @@ class DataRefreshManager: ObservableObject {
 
     /// 记录一次拉取失败，不可退避的错误直接忽略
     private func recordFetchFailure(_ error: Error, for provider: ProviderType) {
-        guard let failure = backoffFailure(for: error) else { return }
+        guard let failure = Self.backoffFailure(for: error) else { return }
         let next = UsageFetchBackoffPolicy.recordFailure(
             state: backoffState(for: provider),
             failure: failure,

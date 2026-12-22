@@ -12,6 +12,9 @@
 import Foundation
 
 /// 单个 Provider 的 OAuth access_token 缓存 + 单飞刷新
+///
+/// 按凭据（refresh_token）分别缓存：同时监控多个账号时，各账号的 token 互不挤掉对方，
+/// 单飞也按凭据各自合并。
 actor OAuthTokenCache {
     /// 一次刷新换到的结果（不同 Provider 的响应结构不同，调用方在 refresh 闭包里统一成这个形状）
     struct Tokens {
@@ -21,21 +24,17 @@ actor OAuthTokenCache {
         let expiresAt: Date
     }
 
-    private var cachedAccessToken: String?
-    private var cachedExpiry: Date?
-    private var cachedForRefreshToken: String?
-
-    private var refreshTask: Task<Tokens, Error>?
-    private var refreshTaskToken: String?
+    /// 键为凭据（refresh_token）
+    private var entries: [String: Tokens] = [:]
+    /// 进行中的刷新，键为发起刷新时的凭据
+    private var refreshTasks: [String: Task<Tokens, Error>] = [:]
     private var cacheRevision = 0
 
     /// Seed the cache with credentials issued by an interactive login.
     /// Older in-flight refreshes must not overwrite this new login.
     func store(_ tokens: Tokens) {
         cacheRevision += 1
-        cachedAccessToken = tokens.accessToken
-        cachedExpiry = tokens.expiresAt
-        cachedForRefreshToken = tokens.refreshToken
+        entries[tokens.refreshToken] = tokens
     }
 
     /// 获取有效的 access_token：命中缓存直接返回；否则发起刷新，
@@ -49,15 +48,12 @@ actor OAuthTokenCache {
         margin: TimeInterval = 5 * 60,
         refresh: @escaping (String) async throws -> Tokens
     ) async throws -> String {
-        if let cached = cachedAccessToken, !cached.isEmpty,
-           let expiry = cachedExpiry,
-           cachedForRefreshToken == refreshToken,
-           expiry > Date().addingTimeInterval(margin) {
+        if let cached = validCachedToken(refreshToken: refreshToken, margin: margin) {
             return cached
         }
 
         // 同一 refresh_token 已有刷新在进行中：直接复用同一个 Task 的结果
-        if let task = refreshTask, refreshTaskToken == refreshToken {
+        if let task = refreshTasks[refreshToken] {
             return try await task.value.accessToken
         }
 
@@ -65,22 +61,18 @@ actor OAuthTokenCache {
         let task = Task<Tokens, Error> {
             try await refresh(refreshToken)
         }
-        refreshTask = task
-        refreshTaskToken = refreshToken
+        refreshTasks[refreshToken] = task
 
         defer {
             // 避免把已完成（成功或失败）的旧 Task 留在原地，导致下次误判为"仍在进行中"
-            if refreshTaskToken == refreshToken {
-                refreshTask = nil
-                refreshTaskToken = nil
-            }
+            refreshTasks[refreshToken] = nil
         }
 
         let tokens = try await task.value
         if revision == cacheRevision {
-            cachedAccessToken = tokens.accessToken
-            cachedExpiry = tokens.expiresAt
-            cachedForRefreshToken = tokens.refreshToken
+            // 凭据轮换后旧键不会再被用到
+            entries[refreshToken] = nil
+            entries[tokens.refreshToken] = tokens
         }
         return tokens.accessToken
     }
@@ -89,31 +81,31 @@ actor OAuthTokenCache {
     /// 供刷新失败（网络瞬断/服务端抖动）时回退使用：默认 margin 0——
     /// 哪怕 token 已进入提前刷新窗口，只要还没真正过期就可以顶用一轮。
     func validCachedToken(refreshToken: String, margin: TimeInterval = 0) -> String? {
-        guard let cached = cachedAccessToken, !cached.isEmpty,
-              let expiry = cachedExpiry,
-              cachedForRefreshToken == refreshToken,
-              expiry > Date().addingTimeInterval(margin) else { return nil }
-        return cached
+        guard let cached = entries[refreshToken], !cached.accessToken.isEmpty,
+              cached.expiresAt > Date().addingTimeInterval(margin) else { return nil }
+        return cached.accessToken
     }
 
     /// Credential-free timing metadata, including expired tokens for diagnostics.
     func tokenTiming(refreshToken: String) -> (expiresAt: Date, isEstimated: Bool)? {
-        guard cachedForRefreshToken == refreshToken,
-              let token = cachedAccessToken, !token.isEmpty,
-              let expiry = cachedExpiry else { return nil }
-        let issuedExpiry = jwtExpiry(from: token)
-        return (issuedExpiry ?? expiry, issuedExpiry == nil)
+        guard let cached = entries[refreshToken], !cached.accessToken.isEmpty else { return nil }
+        let issuedExpiry = jwtExpiry(from: cached.accessToken)
+        return (issuedExpiry ?? cached.expiresAt, issuedExpiry == nil)
     }
 
     func credential(forAccessToken accessToken: String) -> String? {
-        cachedAccessToken == accessToken ? cachedForRefreshToken : nil
+        entries.first { $0.value.accessToken == accessToken }?.key
     }
 
-    /// 清除缓存（账户切换或收到 401 时调用，强制下次重新走网络刷新）
+    /// 只作废一枚被服务端拒绝的 access_token，其他账号的缓存不受影响
+    func invalidate(accessToken: String) {
+        guard let credential = credential(forAccessToken: accessToken) else { return }
+        entries[credential] = nil
+    }
+
+    /// 清除全部缓存，强制下次重新走网络刷新
     func clear() {
         cacheRevision += 1
-        cachedAccessToken = nil
-        cachedExpiry = nil
-        cachedForRefreshToken = nil
+        entries.removeAll()
     }
 }

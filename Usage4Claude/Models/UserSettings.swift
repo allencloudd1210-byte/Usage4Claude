@@ -615,6 +615,14 @@ class UserSettings: ObservableObject {
         }
     }
 
+    /// 是否在主界面同时显示所有 Codex 账号的用量（只有一个账号时无影响）。默认开启，
+    /// 关闭后只查询当前账号
+    @Published var showAllCodexAccounts: Bool {
+        didSet {
+            defaults.set(showAllCodexAccounts, forKey: "showAllCodexAccounts")
+        }
+    }
+
     /// 是否显示 Codex 重置预告（Beta，第三方数据源 codex-reset.com）。默认开启；
     /// 状态驱动——只有登录 Codex 后此开关才在设置页可见，关闭后不再发起任何第三方请求。
     @Published var showCodexResetAnnouncement: Bool {
@@ -1078,6 +1086,8 @@ class UserSettings: ObservableObject {
             self.notificationThresholds = .default
         }
 
+        self.showAllCodexAccounts = defaults.object(forKey: "showAllCodexAccounts") as? Bool ?? true
+
         // 加载 Codex 重置预告开关（Beta），默认开启
         self.showCodexResetAnnouncement = defaults.object(forKey: "showCodexResetAnnouncement") as? Bool ?? true
 
@@ -1198,6 +1208,7 @@ class UserSettings: ObservableObject {
         paceGraphWeekdaysOnly = false
         showRingPaceMarker = true
         showCodexResetAnnouncement = true
+        showAllCodexAccounts = true
 
         // 重置智能模式状态
         lastUtilization = nil

@@ -42,6 +42,7 @@ let package = Package(
                 "Models/CodexResetAnnouncement.swift",
                 "Helpers/CodexAnnouncementFetchPolicy.swift",
                 "Helpers/UsageFetchBackoffPolicy.swift",
+                "Helpers/CodexAccountRefreshPolicy.swift",
                 "Models/Account.swift",
                 "Models/AccountTokenRotation.swift",
                 "Models/CodexSessionTokenRotation.swift",

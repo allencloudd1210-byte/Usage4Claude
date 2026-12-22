@@ -412,6 +412,7 @@ class MenuBarManager: ObservableObject {
                 set: { _ in }
             ),
             refreshState: self.refreshState,
+            codexAccountsMonitor: dataManager.codexAccountsMonitor,
             onMenuAction: { [weak self] action in
                 self?.handleMenuAction(action)
             },

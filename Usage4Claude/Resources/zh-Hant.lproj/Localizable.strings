@@ -44,6 +44,7 @@
 "usage.run_diagnostic" = "執行診斷";
 "usage.codex_title" = "Codex 使用狀況";
 "usage.codex_relogin" = "重新登入";
+"usage.codex_other_accounts" = "其他 Codex 帳號";
 
 // MARK: - Settings - Tabs
 "settings.tab.display" = "顯示";
@@ -439,6 +440,7 @@
 "account.codex_accounts" = "Codex 帳號";
 "account.add_codex_account" = "新增 Codex 帳號";
 "account.codex_current_account" = "目前的 Codex 帳號";
+"account.show_all_codex_accounts" = "在詳細視窗同時顯示所有 Codex 帳號的用量";
 
 // MARK: - Graph Type
 "graph_type.circular" = "圓環";
