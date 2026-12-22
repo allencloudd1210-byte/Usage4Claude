@@ -139,6 +139,17 @@ private struct CodexOtherAccountRow: View {
             .lineLimit(1)
     }
 
+    /// 距重置的时间，如 "2h30m"、"3d4h"。格子很窄，放不下本地化的「還剩 2小時30分鐘」，
+    /// 所以和 "5h" / "7d" 标签一样用各语言通用的缩写
+    private static func countdown(to resetsAt: Date?) -> String {
+        guard let resetsAt else { return "-" }
+        let minutes = max(0, Int((resetsAt.timeIntervalSinceNow / 60).rounded(.up)))
+        if minutes < 60 { return "\(minutes)m" }
+        if minutes < 24 * 60 { return "\(minutes / 60)h\(minutes % 60)m" }
+        let hours = minutes / 60
+        return "\(hours / 24)d\(hours % 24)h"
+    }
+
     private func metric(_ label: String, limit: CodexUsageData.LimitData, color: Color) -> some View {
         let displayed = UsageDisplayMode.displayedPercentage(
             usedPercentage: limit.percentage,
@@ -156,7 +167,7 @@ private struct CodexOtherAccountRow: View {
                     .fontWeight(.semibold)
                     .foregroundColor(color)
                 Spacer(minLength: 0)
-                Text(limit.asUsageLimitData().formattedCompactRemaining)
+                Text(Self.countdown(to: limit.resetsAt))
                     .foregroundColor(.secondary)
             }
             .font(.system(size: 10))
