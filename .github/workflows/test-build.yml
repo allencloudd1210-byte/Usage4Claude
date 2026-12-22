@@ -13,9 +13,18 @@ permissions:
 
 jobs:
   build:
-    name: Build App
-    # Intel runner: the arm64 pool can be out of capacity. The app is still universal
-    runs-on: macos-26-intel
+    name: Build App (${{ matrix.runner }})
+    # Queue on several runner pools, since any one of them can be out of capacity.
+    # Every build is universal, so whichever finishes first is usable.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, xcode: "26.6" }
+          - { runner: macos-26-intel, xcode: "26.6" }
+          - { runner: macos-15, xcode: "26.3" }
+          - { runner: macos-15-intel, xcode: "26.3" }
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
 
     steps:
@@ -25,7 +34,7 @@ jobs:
       - name: Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "26.6"
+          xcode-version: ${{ matrix.xcode }}
 
       # Otherwise Sparkle offers the upstream release, which would replace this build
       - name: Turn off automatic update checks
@@ -58,7 +67,7 @@ jobs:
       - name: Upload app
         uses: actions/upload-artifact@v4
         with:
-          name: Usage4Claude-test
+          name: Usage4Claude-test-${{ matrix.runner }}
           path: Usage4Claude-test.zip
           retention-days: 30
 
